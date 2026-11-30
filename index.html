@@ -3312,6 +3312,7 @@ function crearTarjetaCliente(c, idx, matchCount, cal) {
     + (c.presupuesto?'<div style="font-size:11px;color:'+txtMain+';font-weight:700;margin-top:1px">&#128176; '+c.presupuesto+'</div>':'')
     + '<div style="font-size:11px;color:'+txtMain+';margin-top:1px">&#128260; Permuta: '+(tienePermutaPrev?('Sí — '+esc2(([c.permuta_marca,c.permuta_modelo].filter(Boolean).join(' ')||String(c.auto_permuta||'').trim())||'sin detalle')):'No')+'</div>'
     + '<div style="font-size:11px;color:'+txtMain+';margin-top:1px">&#128100; Garantes: '+(tieneGarantesPrev?('Sí — '+([c.nombre_garante,c.dni_garante].filter(Boolean).join(' DNI ')||'sin detalle')):'No')+'</div>'
+    + (c.visita?'<div style="font-size:12px;font-weight:800;color:#fdba74;margin-top:3px">&#128337; Visita: '+esc2(c.visita)+'</div>':'')
     + (c.created_at&&fechaHoraCarga(c.created_at)?'<div style="font-size:12px;font-weight:700;color:'+txtMain+';margin-top:3px">&#128197; Cargado el '+fechaHoraCarga(c.created_at)+' <span style="font-weight:400;color:'+txtMuted+'">('+String(tiempoDesdeCarga(c.created_at)).split(' · ')[0]+')</span></div>':'')
     + '</div>'
     + '<div style="display:flex;gap:6px;align-items:center">'
