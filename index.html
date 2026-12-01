@@ -3114,24 +3114,22 @@ async function cargarPanelClientes() {
       if (btn) { btn.disabled = false; btn.textContent = 'Actualizar'; }
       return;
     }
-    for (var i = 0; i < _clientesCache.length; i++) {
-      var c = _clientesCache[i];
-      var busqueda = c.vehiculo || c.modelo || '';
-      var anio = c.anio || '';
-      var matchCount = 0;
-      try {
-        var pr = new URLSearchParams();
-        if (busqueda) pr.append('modelo', busqueda);
-        if (anio) pr.append('anio', anio);
-        var mr = await fetch(RAILWAY + '/api/match?' + pr.toString());
-        var md = await mr.json();
-        matchCount = Array.isArray(md) ? md.length : 0;
-      } catch(ex) {}
-      c._matchCount = matchCount;
-      c._cal = c.calificacion || '';
-    }
+    // Se muestra la lista ya mismo; los "matches" llegan después en UNA sola consulta (antes eran una por cliente, en fila)
+    _clientesCache.forEach(function(c) { c._matchCount = 0; c._cal = c.calificacion || ''; });
     renderFiltroVendedores();
     renderizarClientesFiltrados(_filtroVendedorActual || 'todos');
+    if (btn) { btn.disabled = false; btn.textContent = 'Actualizar'; }
+    try {
+      var mr = await fetch(RAILWAY + '/api/clientes/matches');
+      var mm = await mr.json();
+      if (mm && !mm.error) {
+        _clientesCache.forEach(function(c) { if (mm[c.id] !== undefined) c._matchCount = mm[c.id]; });
+        var ae = document.activeElement;
+        // si está escribiendo en una tarjeta no se redibuja (los números quedan para la próxima vez)
+        if (!(ae && (ae.tagName === 'TEXTAREA' || ae.tagName === 'INPUT') && lista.contains(ae))) renderizarClientesFiltrados(_filtroVendedorActual || 'todos');
+      }
+    } catch (ex) {}
+    return;
   } catch(e) {
     lista.innerHTML = '<div style="color:#e74c3c;font-size:13px;text-align:center;padding:20px">Error: ' + e.message + '</div>';
   }
