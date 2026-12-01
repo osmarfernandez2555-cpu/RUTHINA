@@ -3174,6 +3174,117 @@ function renderFiltroVendedores() {
   });
 }
 
+var _vistaClientes = 'leads';
+// Ventanita para elegir Hombre / Mujer (devuelve 'M', 'F' o null si cancela)
+function pedirGenero(titulo, detalle) {
+  return new Promise(function(resolve) {
+    var fondo = document.createElement('div');
+    fondo.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
+    var caja = document.createElement('div');
+    caja.style.cssText = 'background:#fff;color:#111;border-radius:14px;padding:20px;max-width:360px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.4)';
+    caja.innerHTML = '<div style="font-size:16px;font-weight:800;margin-bottom:4px"></div><div style="font-size:12px;color:#555;margin-bottom:14px"></div><div style="display:flex;gap:8px"></div>';
+    caja.children[0].textContent = titulo;
+    caja.children[1].textContent = detalle || '';
+    var fila = caja.children[2];
+    function cerrar(v) { document.body.removeChild(fondo); resolve(v); }
+    [['👨 Hombre', 'M', '#1e40af'], ['👩 Mujer', 'F', '#9d174d'], ['Cancelar', null, '#6b7280']].forEach(function(o) {
+      var b = document.createElement('button');
+      b.textContent = o[0];
+      b.style.cssText = 'flex:1;border:none;border-radius:8px;padding:10px 6px;font-size:13px;font-weight:700;color:#fff;cursor:pointer;background:' + o[2];
+      b.onclick = function() { cerrar(o[1]); };
+      fila.appendChild(b);
+    });
+    fondo.appendChild(caja);
+    fondo.addEventListener('click', function(e) { if (e.target === fondo) cerrar(null); });
+    document.body.appendChild(fondo);
+  });
+}
+function renderVistaTabs(nLeads, nRecal) {
+  var cont = document.getElementById('clientes-vista-tabs');
+  if (!cont) {
+    var ref = document.getElementById('clientes-filtro-vendedor');
+    if (!ref) return;
+    cont = document.createElement('div');
+    cont.id = 'clientes-vista-tabs';
+    cont.style.cssText = 'display:flex;gap:8px;margin-bottom:10px';
+    ref.parentNode.insertBefore(cont, ref);
+  }
+  cont.innerHTML = '';
+  [['leads', '📋 Leads (' + nLeads + ')'], ['recalificados', '🔄 Recalificados (' + nRecal + ')']].forEach(function(t) {
+    var activo = _vistaClientes === t[0];
+    var b = document.createElement('button');
+    b.textContent = t[1];
+    b.style.cssText = 'border-radius:8px;padding:8px 16px;font-size:13px;font-weight:800;cursor:pointer;border:1px solid ' + (activo ? '#0f766e' : 'rgba(0,0,0,0.15)') + ';background:' + (activo ? '#0f766e' : '#fff') + ';color:' + (activo ? '#fff' : '#333');
+    b.onclick = function() { _vistaClientes = t[0]; renderizarClientesFiltrados(_filtroVendedorActual || 'todos'); if (t[0] === 'recalificados') iniciarRefrescoRecal(); };
+    cont.appendChild(b);
+  });
+}
+
+// Resultado de la recalificación: montos aprobados, DENEGADO, o todavía consultando
+var BANCOS_RECAL = [['galicia','Galicia'],['bancor','Bancor'],['nacion','Nación'],['santander','Santander'],['decreditos','decreditos']];
+function recalConsultando(c) { return c.recalificado_at && (Date.now() - new Date(c.recalificado_at).getTime()) < 5 * 60000; }
+function resumenRecalificacion(c) {
+  var box = document.createElement('div');
+  box.style.cssText = 'margin-bottom:10px;padding:8px 10px;background:rgba(0,0,0,0.25);border-radius:8px';
+  function fila(titulo, pref, rech) {
+    var rechazados = String(rech || '').split(',');
+    var fl = document.createElement('div');
+    fl.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:3px 0';
+    var t = document.createElement('span');
+    t.textContent = titulo; t.style.cssText = 'font-size:11px;font-weight:800;color:#fff;opacity:.8;min-width:62px';
+    fl.appendChild(t);
+    BANCOS_RECAL.forEach(function(b) {
+      var monto = String(c[(pref ? 'gar_' : 'monto_') + b[0]] || '').replace(/\D/g, '');
+      var chip = document.createElement('span');
+      var txt, bg, col;
+      if (monto) { txt = '✅ ' + b[1] + ' $' + Number(monto).toLocaleString('es-AR'); bg = '#14532d'; col = '#bbf7d0'; }
+      else if (rechazados.indexOf(b[0]) !== -1) { txt = '❌ ' + b[1] + ' DENEGADO'; bg = '#7f1d1d'; col = '#fecaca'; }
+      else if (recalConsultando(c)) { txt = '⏳ ' + b[1] + ' consultando…'; bg = '#374151'; col = '#e5e7eb'; }
+      else { txt = '➖ ' + b[1] + ' sin respuesta'; bg = '#374151'; col = '#9ca3af'; }
+      chip.textContent = txt;
+      chip.style.cssText = 'font-size:11px;font-weight:700;padding:3px 9px;border-radius:12px;background:' + bg + ';color:' + col;
+      fl.appendChild(chip);
+    });
+    box.appendChild(fl);
+  }
+  fila('Titular', false, c.rechazados);
+  var tieneGar = /^(si|sí)$/i.test(String(c.tiene_garantes || '')) || String(c.dni_garante || '').trim();
+  if (tieneGar) fila('Garante', true, c.gar_rechazados);
+  var f = document.createElement('div');
+  f.style.cssText = 'font-size:10px;opacity:.7;color:#fff;margin-top:2px';
+  f.textContent = 'Recalificado el ' + new Date(c.recalificado_at).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' });
+  box.appendChild(f);
+  return box;
+}
+// Mientras haya consultas en curso en la pestaña Recalificados, se actualiza sola cada 12 segundos
+var _refrescoRecal = null;
+function iniciarRefrescoRecal() {
+  clearTimeout(_refrescoRecal);
+  if (_vistaClientes !== 'recalificados') return;
+  if (!_clientesCache.some(function(c){ return c.recalificado_at && recalConsultando(c); })) return;
+  _refrescoRecal = setTimeout(async function() {
+    try {
+      var r = await fetch(RAILWAY + '/api/clientes');
+      var nuevos = await r.json();
+      if (Array.isArray(nuevos)) {
+        var porId = {};
+        nuevos.forEach(function(n){ porId[n.id] = n; });
+        _clientesCache.forEach(function(c) {
+          var n = porId[c.id];
+          if (!n) return;
+          var keep = { _matchCount: c._matchCount, _cal: n.calificacion || '' };
+          Object.keys(n).forEach(function(k){ c[k] = n[k]; });
+          c._matchCount = keep._matchCount; c._cal = keep._cal;
+        });
+        var ae = document.activeElement;
+        var lista = document.getElementById('clientes-match-lista');
+        if (!(ae && (ae.tagName === 'TEXTAREA' || ae.tagName === 'INPUT') && lista && lista.contains(ae))) renderizarClientesFiltrados(_filtroVendedorActual || 'todos');
+      }
+    } catch (e) {}
+    iniciarRefrescoRecal();
+  }, 12000);
+}
+
 function renderizarClientesFiltrados(filtro) {
   _filtroVendedorActual = filtro;
   var lista = document.getElementById('clientes-match-lista');
@@ -3190,8 +3301,14 @@ function renderizarClientesFiltrados(filtro) {
   }
 
   // Los "No sirve" se sacan de la lista principal y van aparte, en Leads perdidos
+  // Los recalificados (botón 🔄) salen de Nuevos / En gestión y van a su propia pestaña
+  var datosRecal = datos.filter(function(c) { return !!c.recalificado_at; })
+    .sort(function(a, b){ return new Date(b.recalificado_at).getTime() - new Date(a.recalificado_at).getTime(); });
+  datos = datos.filter(function(c) { return !c.recalificado_at; });
+  renderVistaTabs(datos.filter(function(c){ return (c._cal || c.calificacion || '') !== 'no_sirve'; }).length, datosRecal.length);
   var datosActivos = datos.filter(function(c) { return (c._cal || c.calificacion || '') !== 'no_sirve'; });
   var datosPerdidos = datos.filter(function(c) { return (c._cal || c.calificacion || '') === 'no_sirve'; });
+  if (_vistaClientes === 'recalificados') datosActivos = [];
 
   // Dos columnas: "Nuevos" (nadie los tocó todavía) y "En gestión" (el vendedor ya escribió o hizo algo).
   // Un lead pasa de Nuevos a En gestión apenas se cambia su estado, se escribe una observación o se completan datos.
@@ -3201,7 +3318,18 @@ function renderizarClientesFiltrados(filtro) {
   var colGestion = datosActivos.filter(function(c){ return !esNuevoLead(c); })
     .sort(function(a, b){ return t(b.gestionado_at || b.updated_at || b.created_at) - t(a.gestionado_at || a.updated_at || a.created_at); });
 
-  if (!datosActivos.length) {
+  if (_vistaClientes === 'recalificados') {
+    lista.innerHTML = '';
+    if (!datosRecal.length) {
+      lista.innerHTML = '<div style="color:#666;font-size:13px;text-align:center;padding:20px">Todavía no recalificaste ningún lead. Usá el botón 🔄 Recalificar en una tarjeta.</div>';
+    } else {
+      datosRecal.forEach(function(c) {
+        var card = crearTarjetaCliente(c, _clientesCache.indexOf(c), c._matchCount || 0, c._cal || '');
+        card.insertBefore(resumenRecalificacion(c), card.firstChild);
+        lista.appendChild(card);
+      });
+    }
+  } else if (!datosActivos.length) {
     lista.innerHTML = '<div style="color:#666;font-size:13px;text-align:center;padding:20px">' +
       (q ? 'Ningún cliente coincide con "' + q + '"' : 'No hay clientes en este filtro') + '</div>';
   } else {
@@ -3490,11 +3618,25 @@ function crearTarjetaCliente(c, idx, matchCount, cal) {
   btnRecal.onclick = async function() {
     if (!(c.dni || '').toString().trim()) { alert('Falta el DNI. Cargalo en "Editar datos" y después recalificá.'); return; }
     if (!confirm('¿Recalificar a ' + (c.nombre || 'este cliente') + '? Se vuelven a consultar los bancos y se borran los resultados anteriores.')) return;
+    // Sin CUIT (solo DNI) hace falta saber si es hombre o mujer para armar el CUIL: se elige acá y queda guardado
+    var cuerpoRecal = { forzar: true };
+    var largo = function(v) { return String(v || '').replace(/\D/g, '').length; };
+    if (largo(c.dni) !== 11 && !String(c.sexo || '').trim()) {
+      var g = await pedirGenero('¿' + (c.nombre || 'El cliente') + ' es hombre o mujer?', 'Es para armar el CUIL a partir del DNI ' + c.dni);
+      if (!g) return;
+      cuerpoRecal.sexo = g; c.sexo = g;
+    }
+    var tieneGarRecal = /^(si|sí)$/i.test(String(c.tiene_garantes || '')) || String(c.dni_garante || '').trim();
+    if (tieneGarRecal && largo(c.dni_garante) && largo(c.dni_garante) !== 11 && !String(c.sexo_garante || '').trim()) {
+      var g2 = await pedirGenero('¿El garante ' + (c.nombre_garante || '') + ' es hombre o mujer?', 'DNI del garante ' + c.dni_garante);
+      if (!g2) return;
+      cuerpoRecal.sexo_garante = g2; c.sexo_garante = g2;
+    }
     btnRecal.disabled = true; btnRecal.textContent = '⏳ Pidiendo…';
     try {
       var r = await fetch(RAILWAY + '/api/clientes/' + c.id + '/calificar', {
         method: 'POST', headers: {'Content-Type':'application/json'},
-        body: JSON.stringify({ forzar: true })
+        body: JSON.stringify(cuerpoRecal)
       });
       var d = await r.json();
       var MOT = {
@@ -3505,9 +3647,14 @@ function crearTarjetaCliente(c, idx, matchCount, cal) {
       };
       if (d && d.ok) {
         btnRecal.textContent = '✅ Pedido abierto';
+        c.recalificado_at = new Date().toISOString();
         ['monto_galicia','monto_bancor','monto_nacion','monto_santander','monto_decreditos','monto_mg','gar_galicia','gar_bancor','gar_nacion','gar_santander','gar_decreditos'].forEach(function(k){ c[k] = ''; });
         c.rechazados = ''; c.gar_rechazados = ''; c.bancos = ''; c.gar_bancos = '';
-        alert('Listo: se pidió la calificación de nuevo. Los bancos van apareciendo en 1 o 2 minutos; tocá "Actualizar" para verlos.');
+        // el lead pasa a la pestaña Recalificados, donde los resultados aparecen solos
+        _vistaClientes = 'recalificados';
+        renderizarClientesFiltrados(_filtroVendedorActual || 'todos');
+        iniciarRefrescoRecal();
+        return;
       } else {
         btnRecal.textContent = '🔄 Recalificar';
         alert((d && MOT[d.motivo]) || (d && d.error) || 'No se pudo pedir la calificación.');
