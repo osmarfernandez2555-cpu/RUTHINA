@@ -3485,8 +3485,44 @@ function crearTarjetaCliente(c, idx, matchCount, cal) {
   };
 
   acciones.appendChild(sel);
+  var btnRecal = document.createElement('button');
+  btnRecal.textContent = '🔄 Recalificar';
+  btnRecal.title = 'Vuelve a consultar los bancos de este cliente (y del garante) desde cero';
+  btnRecal.style.cssText = 'background:#0f766e;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer';
+  btnRecal.onclick = async function() {
+    if (!(c.dni || '').toString().trim()) { alert('Falta el DNI. Cargalo en "Editar datos" y después recalificá.'); return; }
+    if (!confirm('¿Recalificar a ' + (c.nombre || 'este cliente') + '? Se vuelven a consultar los bancos y se borran los resultados anteriores.')) return;
+    btnRecal.disabled = true; btnRecal.textContent = '⏳ Pidiendo…';
+    try {
+      var r = await fetch(RAILWAY + '/api/clientes/' + c.id + '/calificar', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ forzar: true })
+      });
+      var d = await r.json();
+      var MOT = {
+        sin_dni: 'Falta el DNI: cargalo en "Editar datos".',
+        sin_sexo: 'No se sabe si es hombre o mujer: cargá el CUIL completo (11 números) en el DNI.',
+        dni_invalido: 'El DNI no es válido: revisalo en "Editar datos".',
+        apagado: 'La calificación automática está apagada.'
+      };
+      if (d && d.ok) {
+        btnRecal.textContent = '✅ Pedido abierto';
+        ['monto_galicia','monto_bancor','monto_nacion','monto_santander','monto_decreditos','monto_mg','gar_galicia','gar_bancor','gar_nacion','gar_santander','gar_decreditos'].forEach(function(k){ c[k] = ''; });
+        c.rechazados = ''; c.gar_rechazados = ''; c.bancos = ''; c.gar_bancos = '';
+        alert('Listo: se pidió la calificación de nuevo. Los bancos van apareciendo en 1 o 2 minutos; tocá "Actualizar" para verlos.');
+      } else {
+        btnRecal.textContent = '🔄 Recalificar';
+        alert((d && MOT[d.motivo]) || (d && d.error) || 'No se pudo pedir la calificación.');
+      }
+    } catch (e) {
+      btnRecal.textContent = '🔄 Recalificar';
+      alert('Error: ' + e.message);
+    }
+    btnRecal.disabled = false;
+  };
   acciones.appendChild(btnS);
   acciones.appendChild(btnN);
+  acciones.appendChild(btnRecal);
   acciones.appendChild(btnDel);
   div.appendChild(header);
   div.appendChild(estadoRow);
