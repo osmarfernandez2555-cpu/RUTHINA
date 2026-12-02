@@ -3175,6 +3175,50 @@ function renderFiltroVendedores() {
 }
 
 var _vistaClientes = 'leads';
+// Papelera: leads eliminados en los últimos 90 días, con botón para restaurarlos
+async function renderBorrados(lista, q) {
+  lista.innerHTML = '<div style="color:#666;font-size:13px;text-align:center;padding:20px">Buscando borrados…</div>';
+  try {
+    var r = await fetch(RAILWAY + '/api/clientes/borrados');
+    var filas = await r.json();
+    if (!Array.isArray(filas)) throw new Error(filas && filas.error || 'error');
+    var qq = String(q || '').toLowerCase().trim();
+    if (qq) filas = filas.filter(function(f) {
+      var d = f.datos || {};
+      return [d.nombre, d.telefono, d.dni, d.modelo, d.vehiculo].join(' ').toLowerCase().indexOf(qq) !== -1;
+    });
+    lista.innerHTML = '';
+    if (!filas.length) { lista.innerHTML = '<div style="color:#666;font-size:13px;text-align:center;padding:20px">' + (qq ? 'No hay borrados que coincidan.' : 'No hay leads borrados en los últimos 90 días. (Los que se eliminaron antes de hoy no quedaron guardados.)') + '</div>'; return; }
+    filas.forEach(function(f) {
+      var d = f.datos || {};
+      var fila = document.createElement('div');
+      fila.style.cssText = 'display:flex;gap:10px;align-items:center;justify-content:space-between;background:#fff;border:1px solid rgba(0,0,0,.12);border-radius:10px;padding:10px 14px;margin-bottom:8px';
+      var info = document.createElement('div');
+      info.style.cssText = 'font-size:13px;color:#111;min-width:0';
+      var cuando = f.borrado_en ? new Date(f.borrado_en).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+      info.innerHTML = '<b></b><div style="font-size:12px;color:#555"></div><div style="font-size:11px;color:#999"></div>';
+      info.children[0].textContent = d.nombre || 'Sin nombre';
+      info.children[1].textContent = [d.telefono, d.dni ? 'DNI ' + d.dni : '', d.modelo, d.anio, d.vendedor ? 'Vendedor: ' + d.vendedor : ''].filter(Boolean).join(' · ');
+      info.children[2].textContent = 'Eliminado el ' + cuando;
+      var btn = document.createElement('button');
+      btn.textContent = '↩ Restaurar';
+      btn.style.cssText = 'background:#0f766e;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap';
+      btn.onclick = async function() {
+        btn.disabled = true; btn.textContent = 'Restaurando…';
+        try {
+          var rr = await fetch(RAILWAY + '/api/clientes/borrados/' + f.borrado_id + '/restaurar', { method: 'POST' });
+          var dd = await rr.json();
+          if (dd && dd.ok) { _vistaClientes = 'leads'; cargarPanelClientes(); }
+          else { btn.textContent = 'No se pudo'; btn.disabled = false; }
+        } catch (e) { btn.textContent = 'Error'; btn.disabled = false; }
+      };
+      fila.appendChild(info); fila.appendChild(btn);
+      lista.appendChild(fila);
+    });
+  } catch (e) {
+    lista.innerHTML = '<div style="color:#e74c3c;font-size:13px;text-align:center;padding:20px">No se pudo cargar la papelera: ' + e.message + '</div>';
+  }
+}
 // Ventanita para elegir Hombre / Mujer (devuelve 'M', 'F' o null si cancela)
 function pedirGenero(titulo, detalle) {
   return new Promise(function(resolve) {
@@ -3210,7 +3254,7 @@ function renderVistaTabs(nLeads, nRecal) {
     ref.parentNode.insertBefore(cont, ref);
   }
   cont.innerHTML = '';
-  [['leads', '📋 Leads (' + nLeads + ')'], ['recalificados', '🔄 Recalificados (' + nRecal + ')']].forEach(function(t) {
+  [['leads', '📋 Leads (' + nLeads + ')'], ['recalificados', '🔄 Recalificados (' + nRecal + ')'], ['borrados', '🗑 Borrados']].forEach(function(t) {
     var activo = _vistaClientes === t[0];
     var b = document.createElement('button');
     b.textContent = t[1];
@@ -3308,7 +3352,7 @@ function renderizarClientesFiltrados(filtro) {
   renderVistaTabs(datos.filter(function(c){ return (c._cal || c.calificacion || '') !== 'no_sirve'; }).length, datosRecal.length);
   var datosActivos = datos.filter(function(c) { return (c._cal || c.calificacion || '') !== 'no_sirve'; });
   var datosPerdidos = datos.filter(function(c) { return (c._cal || c.calificacion || '') === 'no_sirve'; });
-  if (_vistaClientes === 'recalificados') datosActivos = [];
+  if (_vistaClientes === 'recalificados' || _vistaClientes === 'borrados') datosActivos = [];
 
   // Dos columnas: "Nuevos" (nadie los tocó todavía) y "En gestión" (el vendedor ya escribió o hizo algo).
   // Un lead pasa de Nuevos a En gestión apenas se cambia su estado, se escribe una observación o se completan datos.
@@ -3318,7 +3362,9 @@ function renderizarClientesFiltrados(filtro) {
   var colGestion = datosActivos.filter(function(c){ return !esNuevoLead(c); })
     .sort(function(a, b){ return t(b.gestionado_at || b.updated_at || b.created_at) - t(a.gestionado_at || a.updated_at || a.created_at); });
 
-  if (_vistaClientes === 'recalificados') {
+  if (_vistaClientes === 'borrados') {
+    renderBorrados(lista, q);
+  } else if (_vistaClientes === 'recalificados') {
     lista.innerHTML = '';
     if (!datosRecal.length) {
       lista.innerHTML = '<div style="color:#666;font-size:13px;text-align:center;padding:20px">Todavía no recalificaste ningún lead. Usá el botón 🔄 Recalificar en una tarjeta.</div>';
@@ -3597,7 +3643,7 @@ function crearTarjetaCliente(c, idx, matchCount, cal) {
   btnDel.textContent = '🗑️ Eliminar';
   btnDel.style.cssText = 'background:transparent;color:#dc2626;border:1px solid rgba(220,38,38,0.4);border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer;margin-left:auto';
   btnDel.onclick = async function() {
-    if (!confirm('¿Eliminar a ' + (c.nombre||'este cliente') + '? Esta acción no se puede deshacer.')) return;
+    if (!confirm('¿Eliminar a ' + (c.nombre||'este cliente') + '? Queda guardado en la pestaña 🗑 Borrados por 90 días, por si lo necesitás recuperar.')) return;
     btnDel.disabled = true; btnDel.textContent = 'Eliminando...';
     try {
       await fetch(RAILWAY + '/api/clientes/' + c.id, { method: 'DELETE' });
