@@ -2502,7 +2502,8 @@ async function verMatchesCliente(idx, matchCount) {
     { key: 'monto_bancor', label: 'Bancor' },
     { key: 'monto_nacion', label: 'Nación' },
     { key: 'monto_santander', label: 'Santander' },
-    { key: 'monto_decreditos', label: 'decreditos' }
+    { key: 'monto_decreditos', label: 'decreditos' },
+    { key: 'monto_bbva', label: 'BBVA' }
   ];
   var bancosHTML = '<div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.1)">'
     + '<div style="font-size:11px;font-weight:800;letter-spacing:0.4px;color:#aaa;margin-bottom:5px">🏦 BANCOS</div>'
@@ -3694,7 +3695,7 @@ function crearTarjetaCliente(c, idx, matchCount, cal) {
       if (d && d.ok) {
         btnRecal.textContent = '✅ Pedido abierto';
         c.recalificado_at = new Date().toISOString();
-        ['monto_galicia','monto_bancor','monto_nacion','monto_santander','monto_decreditos','monto_mg','gar_galicia','gar_bancor','gar_nacion','gar_santander','gar_decreditos'].forEach(function(k){ c[k] = ''; });
+        ['monto_galicia','monto_bancor','monto_nacion','monto_santander','monto_decreditos','monto_bbva','monto_mg','gar_galicia','gar_bancor','gar_nacion','gar_santander','gar_decreditos','gar_bbva'].forEach(function(k){ c[k] = ''; });
         c.rechazados = ''; c.gar_rechazados = ''; c.bancos = ''; c.gar_bancos = '';
         // el lead pasa a la pestaña Recalificados, donde los resultados aparecen solos
         _vistaClientes = 'recalificados';
@@ -3882,7 +3883,8 @@ function crearTarjetaCliente(c, idx, matchCount, cal) {
     { key: 'monto_bancor', label: 'Bancor' },
     { key: 'monto_nacion', label: 'Nación' },
     { key: 'monto_santander', label: 'Santander' },
-    { key: 'monto_decreditos', label: 'decreditos' }
+    { key: 'monto_decreditos', label: 'decreditos' },
+    { key: 'monto_bbva', label: 'BBVA' }
   ];
   var bancosBox = document.createElement('div');
   bancosBox.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-top:8px';
@@ -4364,7 +4366,8 @@ async function verPrecioInfoAuto(codia, nombre) {
     { key:'nacion', label:'Nación' },
     { key:'galicia', label:'Galicia' },
     { key:'decreditos', label:'decreditos' },
-    { key:'santander', label:'Santander' }
+    { key:'santander', label:'Santander' },
+    { key:'bbva', label:'BBVA' }
   ];
   var filtro = 'abiertos';
   var origenF = 'todos';
