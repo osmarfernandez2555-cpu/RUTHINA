@@ -422,6 +422,7 @@ input:checked+.tsl::before{transform:translateX(18px)}
     <button type="button" role="menuitem" onclick="cerrarMenus();abrirCalculadorCreditos()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8.01" y2="11"/><line x1="12" y1="11" x2="12.01" y2="11"/><line x1="16" y1="11" x2="16.01" y2="11"/><line x1="8" y1="15" x2="8.01" y2="15"/><line x1="12" y1="15" x2="12.01" y2="15"/><line x1="16" y1="15" x2="16.01" y2="15"/><line x1="8" y1="19" x2="12" y2="19"/></svg><span>Calculador</span></button>
     <button type="button" role="menuitem" onclick="cerrarMenus();abrirLibrosCierre()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>Libros de cierre</span></button>
     <button type="button" role="menuitem" onclick="cerrarMenus();abrirResenas()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><span>Reseñas</span></button>
+    <button type="button" role="menuitem" onclick="cerrarMenus();abrirCotizadorUsados()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg><span>Cotizador de usados</span></button>
     <button type="button" role="menuitem" onclick="cerrarMenus();abrirConsultaBancos()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V10m4 11V10m6 11V10m4 11V10M2 10l10-7 10 7z"/></svg><span>Calificar por banco</span></button>
     <button type="button" role="menuitem" onclick="cerrarMenus();abrirPedidosKommo()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span>Pedidos Bancos</span><span id="kq-badge-menu" class="kq-badge" style="display:none;margin-left:auto"></span></button>
     <a role="menuitem" class="menu-link" href="https://www.nosis.com/es" target="_blank" rel="noopener noreferrer" onclick="cerrarMenus()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg><span>Nosis</span></a>
@@ -2804,6 +2805,17 @@ function closeResenas() {
   document.getElementById('resenas-overlay').style.display = 'none';
 }
 
+// COTIZADOR DE USADOS (toma de autos, precio InfoAuto)
+var COTIZADOR_URL = 'https://calculador-de-toma-production.up.railway.app/';
+function abrirCotizadorUsados() {
+  document.getElementById('cotizador-overlay').style.display = 'flex';
+  var f = document.getElementById('cotizador-iframe');
+  if (!f.getAttribute('src')) f.src = COTIZADOR_URL;
+}
+function closeCotizadorUsados() {
+  document.getElementById('cotizador-overlay').style.display = 'none';
+}
+
 // CALIFICAR POR BANCO
 var BANCOS_URL = 'https://consulta-bancor-production.up.railway.app/';
 function abrirConsultaBancos() {
@@ -4170,6 +4182,18 @@ async function verPrecioInfoAuto(codia, nombre) {
       <button type="button" onclick="closeConsultaBancos()" style="background:rgba(255,255,255,.12);color:#fff;border:none;border-radius:8px;padding:7px 14px;min-height:34px;cursor:pointer;font-size:12px">✕ Cerrar</button>
     </div>
     <iframe id="bancos-iframe" src="" title="Calificar por banco" style="width:100%;flex:1;border:none"></iframe>
+  </div>
+</div>
+
+<!-- MODAL COTIZADOR DE USADOS -->
+<div id="cotizador-overlay" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:9999;align-items:center;justify-content:center;backdrop-filter:blur(4px)">
+  <div style="width:95vw;height:92vh;background:#fff;border-radius:12px;overflow:hidden;display:flex;flex-direction:column">
+    <div style="background:#12142A;color:#fff;padding:8px 12px;display:flex;align-items:center;gap:10px;flex-shrink:0;border-bottom:3px solid #C8102E">
+      <div style="font-size:14px;font-weight:600;flex:1">Cotizador de usados</div>
+      <a href="https://calculador-de-toma-production.up.railway.app/" target="_blank" rel="noopener" style="color:#fff;font-size:12px;text-decoration:none;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:7px 12px;min-height:34px;display:inline-flex;align-items:center">Abrir en pestaña</a>
+      <button type="button" onclick="closeCotizadorUsados()" style="background:rgba(255,255,255,.12);color:#fff;border:none;border-radius:8px;padding:7px 14px;min-height:34px;cursor:pointer;font-size:12px">✕ Cerrar</button>
+    </div>
+    <iframe id="cotizador-iframe" src="" title="Cotizador de usados" style="width:100%;flex:1;border:none"></iframe>
   </div>
 </div>
 
