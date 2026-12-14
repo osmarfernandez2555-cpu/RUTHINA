@@ -3113,6 +3113,14 @@ async function cargarPanelClientes() {
   if (btn) { btn.disabled = true; btn.textContent = 'Cargando...'; }
   lista.innerHTML = '';
   var esVendedor = SESION && SESION.role === 'vendedor';
+  if (esVendedor) {
+    // Los vendedores ya no ven clientes acá: les llegan por Kommo. La base histórica es solo para control.
+    document.getElementById('clientes-filtro-vendedor').innerHTML = '';
+    var tabsV = document.getElementById('clientes-vista-tabs'); if (tabsV) tabsV.innerHTML = '';
+    lista.innerHTML = '<div style="color:#aaa;font-size:13px;text-align:center;padding:28px">Los leads ahora te llegan por Kommo.</div>';
+    if (btn) { btn.disabled = false; btn.textContent = 'Actualizar'; }
+    return;
+  }
   try {
     await cargarVendedoresDesdeServidor();
     var url = RAILWAY + '/api/clientes?limit=200';
@@ -3156,6 +3164,9 @@ function renderFiltroVendedores() {
   if (!cont) return;
   var esVendedor = SESION && SESION.role === 'vendedor';
   cont.innerHTML = '';
+  // Los leads se derivan por Kommo: ya no hay pestañas por vendedor, solo la columna histórica con todos
+  _filtroVendedorActual = 'todos';
+  return;
 
   // Los "No sirve" quedan en Leads perdidos aparte: no cuentan acá, para que el
   // número de cada pestaña coincida con lo que realmente se ve en la lista.
