@@ -3267,7 +3267,7 @@ function renderVistaTabs(nLeads, nRecal) {
     ref.parentNode.insertBefore(cont, ref);
   }
   cont.innerHTML = '';
-  [['leads', '📋 Leads (' + nLeads + ')'], ['recalificados', '🔄 Recalificados (' + nRecal + ')'], ['borrados', '🗑 Borrados']].forEach(function(t) {
+  [['leads', '📚 Base de datos histórico (' + nLeads + ')'], ['recalificados', '🔄 Recalificados (' + nRecal + ')'], ['borrados', '🗑 Borrados']].forEach(function(t) {
     var activo = _vistaClientes === t[0];
     var b = document.createElement('button');
     b.textContent = t[1];
@@ -3403,9 +3403,11 @@ function renderizarClientesFiltrados(filtro) {
     }
     var wrap = document.createElement('div');
     wrap.className = 'leads-cols';
+    // Los leads ahora se derivan por Kommo: acá queda una sola columna, de consulta y control
+    wrap.style.gridTemplateColumns = '1fr';
+    var todosHist = datosActivos.slice().sort(function(a, b){ return t(b.created_at) - t(a.created_at); });
     [
-      { titulo: '🆕 Nuevos', bg: '#1e40af', datos: colNuevos, vacio: 'No hay leads nuevos 🎉' },
-      { titulo: '💬 En gestión', bg: '#9a3412', datos: colGestion, vacio: 'Todavía no hay leads en gestión' }
+      { titulo: '📚 Base de datos histórico', bg: '#334155', datos: todosHist, vacio: 'No hay clientes en este filtro' }
     ].forEach(function(col) {
       var box = document.createElement('div');
       box.className = 'leads-col';
