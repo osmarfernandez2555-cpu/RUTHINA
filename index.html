@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<script>
+// Ruthina se abre desde su servidor, que pide el mail y la clave de los accesos. Esta dirección lleva sola a la nueva.
+if (/github\.io$/.test(location.hostname)) location.replace('https://compara-conejo-production.up.railway.app/ruthina/' + location.hash);
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0E1020">
@@ -366,12 +370,8 @@ input:checked+.tsl::before{transform:translateX(18px)}
       <div style="font-family:Inter,sans-serif;font-weight:700;font-size:22px;color:white">Ruthina</div>
       <div style="font-size:13px;color:#888;margin-top:4px">Tutu Automotores</div>
     </div>
-    <div style="background:#161629;border-radius:14px;padding:20px">
-      <div style="font-size:12px;color:#aaa;font-family:Inter,sans-serif;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">Contraseña</div>
-      <input id="loginPassInput" type="password" style="width:100%;background:#0d0d1a;border:1.5px solid #333;border-radius:10px;padding:12px 14px;font-family:Inter,sans-serif;font-size:14px;color:white;outline:none;margin-bottom:12px;box-sizing:border-box" placeholder="Tu contraseña" onkeydown="if(event.key==='Enter')intentarLogin()">
-      <button onclick="intentarLogin()" style="width:100%;background:#c8102e;color:#fff;border:none;border-radius:10px;padding:12px;font-size:14px;font-weight:700;cursor:pointer">Ingresar</button>
-      <div id="loginError" style="display:none;color:#dc2626;font-size:12px;margin-top:10px;text-align:center">Contraseña incorrecta</div>
-    </div>
+    <a href="/entrar?ir=%2Fruthina%2F" style="display:block;background:#c8102e;color:#fff;border-radius:10px;padding:14px;font-size:15px;font-weight:700;text-align:center;text-decoration:none;font-family:Inter,sans-serif">Entrar con mi mail</a>
+    <div style="font-size:12px;color:#aaa;margin-top:12px;text-align:center">Con el mismo mail y la misma clave de los accesos.</div>
   </div>
 </div>
 <div id="setup" style="display:none;position:fixed;inset:0;background:#1A1A1A;z-index:1000;flex-direction:column;align-items:center;justify-content:center;padding:24px">
@@ -1129,7 +1129,7 @@ var chatHistory = [], typing = false, lastFrom = null, firstMsg = true;
 async function callClaude(userText) {
   chatHistory.push({role:'user', content: userText});
   var messages = chatHistory.map(function(m){ return {role:m.role, content:m.content}; });
-  var res = await fetch('https://compara-conejo-production.up.railway.app/api/chat', {
+  var res = await fetch('/api/chat', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({
@@ -1153,7 +1153,7 @@ async function callClaude(userText) {
   if (guardarMatch) {
     try {
       var nuevoAuto = JSON.parse(guardarMatch[1]);
-      await fetch('https://compara-conejo-production.up.railway.app/api/stock', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(nuevoAuto)});
+      await fetch('/api/stock', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(nuevoAuto)});
     } catch(e) { console.error('Error guardando stock:', e); }
     reply = reply.replace(/\[GUARDAR_STOCK:[\s\S]*?\]/g, '').trim();
   }
@@ -1161,7 +1161,7 @@ async function callClaude(userText) {
   if (eliminarMatch) {
     try {
       var target = JSON.parse(eliminarMatch[1]);
-      await fetch('https://compara-conejo-production.up.railway.app/api/stock', {method:'DELETE', headers:{'Content-Type':'application/json'}, body:JSON.stringify(target)});
+      await fetch('/api/stock', {method:'DELETE', headers:{'Content-Type':'application/json'}, body:JSON.stringify(target)});
     } catch(e) { console.error('Error eliminando stock:', e); }
     reply = reply.replace(/\[ELIMINAR_STOCK:[\s\S]*?\]/g, '').trim();
   }
@@ -1728,13 +1728,12 @@ function calcUVA(monto,tna,cuotas,sello){
 
 
 // ══ MATCH ══════════════════════════════════════════════
-var RAILWAY_URL = 'https://compara-conejo-production.up.railway.app';
+var RAILWAY_URL = location.origin;
 var RAILWAY = RAILWAY_URL;
 
 function openMatch(){
   if (!SESION) {
     document.getElementById('login-overlay').style.display = 'flex';
-    document.getElementById('loginPassInput').focus();
     return;
   }
   abrirMatchReal();
@@ -1899,7 +1898,7 @@ async function stockCargarTexto() {
   btn.disabled = true; btn.textContent = 'Procesando...';
   stockMostrarProcesando('⏳ Analizando lista con IA...');
   try {
-    var resp = await fetch('https://compara-conejo-production.up.railway.app/api/stock/bulk', {
+    var resp = await fetch('/api/stock/bulk', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({texto, ubicacion, moneda, telefono})
@@ -1930,7 +1929,7 @@ async function stockCargarPDF() {
   btn.disabled = true; btn.textContent = 'Procesando PDF...';
   stockMostrarProcesando('⏳ Leyendo PDF con IA...');
   try {
-    var resp = await fetch('https://compara-conejo-production.up.railway.app/api/stock/bulk-pdf', {
+    var resp = await fetch('/api/stock/bulk-pdf', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({pdf: stockPDFData, ubicacion, moneda, telefono})
@@ -1960,7 +1959,7 @@ async function migrarStock(){
   var res = document.getElementById('migrar-result');
   btn.disabled=true; btn.textContent='Migrando...';
   try {
-    var resp = await fetch('https://compara-conejo-production.up.railway.app/api/migrar-stock', {method:'POST', headers:{'Content-Type':'application/json'}});
+    var resp = await fetch('/api/migrar-stock', {method:'POST', headers:{'Content-Type':'application/json'}});
     var data = await resp.json();
     if(data.error){ res.innerHTML='<div class="match-err">'+data.error+'</div>'; }
     else{ res.innerHTML='<div class="match-bulk-result">✅ Migrados: <strong>'+data.guardados+'</strong> · Ya existían: '+data.saltados+(data.errores?' · Errores: '+data.errores:'')+'</div>'; btn.style.display='none'; }
@@ -1977,7 +1976,7 @@ async function matchCargarLista(){
   btn.disabled=true; btn.textContent='Procesando...';
   resDiv.style.display='none';
   try {
-    var resp = await fetch('https://compara-conejo-production.up.railway.app/api/clientes/bulk', {
+    var resp = await fetch('/api/clientes/bulk', {
       method: 'POST',
       headers: {'Content-Type':'application/json'},
       body: JSON.stringify({texto: texto})
@@ -2142,7 +2141,7 @@ async function eliminarAuto(id, btn) {
   btn.textContent = '⏳';
   btn.disabled = true;
   try {
-    var resp = await fetch('https://compara-conejo-production.up.railway.app/api/stock/'+id, {method: 'DELETE'});
+    var resp = await fetch('/api/stock/'+id, {method: 'DELETE'});
     var data = await resp.json();
     if (data.ok) {
       var el = document.getElementById('auto-'+id);
@@ -2187,7 +2186,7 @@ async function compBuscar(){
   btn.disabled=true; btn.textContent='Buscando...';
   try{
     var sys='Sos un asistente de Tutu Automotores Cordoba Argentina. Busca precios de autos usados en Mercado Libre filtrando SOLO publicaciones de Cordoba capital o provincia. Ignora otras provincias. Devuelve SOLO JSON: {"promedio":12500000,"minimo":10000000,"maximo":15000000,"cantidad":6,"moneda":"ARS","listings":[{"titulo":"Toyota Corolla XEI 2021","precio":13000000}],"nota":"Precios en MercadoLibre Cordoba"} Si no hay en Cordoba: {"error":"Sin resultados en Cordoba"} SOLO JSON.';
-    var resp=await fetch('https://compara-conejo-production.up.railway.app/api/buscar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1500,tools:[{type:'web_search_20250305',name:'web_search'}],system:sys,messages:[{role:'user',content:'Busca autos usados en Cordoba Argentina en Mercado Libre: '+q+'. Moneda: '+compMon+'. Filtra SOLO publicaciones de Cordoba. Trae 4-8 avisos reales.'}]})});
+    var resp=await fetch('/api/buscar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1500,tools:[{type:'web_search_20250305',name:'web_search'}],system:sys,messages:[{role:'user',content:'Busca autos usados en Cordoba Argentina en Mercado Libre: '+q+'. Moneda: '+compMon+'. Filtra SOLO publicaciones de Cordoba. Trae 4-8 avisos reales.'}]})});
     var rawText=await resp.text();
     var data; try{ data=JSON.parse(rawText); } catch(e){ throw new Error('Servidor error: '+rawText.substring(0,120)); }
     if(data.error) throw new Error(data.error.message||JSON.stringify(data.error));
@@ -2621,7 +2620,7 @@ async function verDashboard() {
   var lista = document.getElementById('dashboard-vendedores-lista');
   lista.innerHTML = '<div style="color:#aaa;text-align:center;padding:20px">Cargando...</div>';
   try {
-    var resp = await fetch('https://compara-conejo-production.up.railway.app/api/dashboard/vendedores');
+    var resp = await fetch('/api/dashboard/vendedores');
     var data = await resp.json();
     if (!data.length) { lista.innerHTML = '<div style="color:#aaa;text-align:center;padding:20px">Sin datos</div>'; return; }
     var frag = document.createDocumentFragment();
@@ -2807,22 +2806,15 @@ function closeResenas() {
 
 // COTIZADOR DE USADOS (toma de autos, precio InfoAuto)
 var COTIZADOR_URL = 'https://calculador-de-toma-production.up.railway.app/';
-function abrirCotizadorUsados() {
-  document.getElementById('cotizador-overlay').style.display = 'flex';
-  var f = document.getElementById('cotizador-iframe');
-  if (!f.getAttribute('src')) f.src = COTIZADOR_URL;
-}
+// En pestaña aparte: adentro de un recuadro el navegador no deja pasar la sesión de otra web.
+function abrirCotizadorUsados() { window.open(COTIZADOR_URL, '_blank', 'noopener'); }
 function closeCotizadorUsados() {
   document.getElementById('cotizador-overlay').style.display = 'none';
 }
 
 // CALIFICAR POR BANCO
 var BANCOS_URL = 'https://consulta-bancor-production.up.railway.app/';
-function abrirConsultaBancos() {
-  document.getElementById('bancos-overlay').style.display = 'flex';
-  var f = document.getElementById('bancos-iframe');
-  if (!f.getAttribute('src')) f.src = BANCOS_URL;
-}
+function abrirConsultaBancos() { window.open(BANCOS_URL, '_blank', 'noopener'); }
 function closeConsultaBancos() {
   document.getElementById('bancos-overlay').style.display = 'none';
 }
@@ -2883,7 +2875,7 @@ if (_wappEl) _wappEl.addEventListener('keydown', function(e) { if(e.key==='Enter
 // PANEL CLIENTES CON VENDEDOR Y CALIFICACION
 var _clientesCache = [];
 var _vendedorActual = '';
-var RAILWAY = 'https://compara-conejo-production.up.railway.app';
+var RAILWAY = location.origin;
 
 // Arma el link de WhatsApp a partir de un teléfono guardado (sin el 54 inicial,
 // como quedan guardados en la base). Si ya viene con 54, no lo duplica.
@@ -2919,55 +2911,32 @@ async function cargarVendedoresDesdeServidor() {
 
 // ── Sesión / Login ────────────────────────────────────────────
 var SESION = null; // { role: 'admin'|'vendedor', nombre: 'Ariel' }
-var ADMIN_PASS = 'Tutu2026';
 
+// Quién entró lo dice el servidor (window.TUTU_PERSONA), no este equipo.
 function cargarSesion() {
-  try {
-    var s = localStorage.getItem('ruthina_sesion');
-    SESION = s ? JSON.parse(s) : null;
-  } catch(e) { SESION = null; }
+  SESION = window.TUTU_PERSONA || null;
+  try { localStorage.removeItem('ruthina_sesion'); } catch(e) {}
   return SESION;
 }
-function guardarSesion(s) {
-  SESION = s;
-  try { localStorage.setItem('ruthina_sesion', JSON.stringify(s)); } catch(e) {}
+async function cerrarSesion() {
+  try { await fetch('/api/salir', { method: 'POST' }); } catch(e) {}
+  location.href = '/entrar?otro=1&ir=%2Fruthina%2F';
 }
-function cerrarSesion() {
-  try { localStorage.removeItem('ruthina_sesion'); } catch(e) {}
-  location.reload();
-}
-
-async function intentarLogin() {
-  var input = document.getElementById('loginPassInput');
-  var pass = (input.value || '').trim();
-  var err = document.getElementById('loginError');
-  err.style.display = 'none';
-  if (!pass) return;
-
-  if (pass === ADMIN_PASS) {
-    guardarSesion({ role: 'admin', nombre: 'Admin' });
-    aplicarSesionUI();
-    document.getElementById('login-overlay').style.display = 'none';
-    input.value = '';
-    abrirMatchReal();
-    return;
-  }
-
-  await cargarVendedoresDesdeServidor();
-  var match = VENDEDORES.find(function(v) { return v.toLowerCase() === pass.toLowerCase(); });
-  if (match) {
-    guardarSesion({ role: 'vendedor', nombre: match });
-    aplicarSesionUI();
-    document.getElementById('login-overlay').style.display = 'none';
-    input.value = '';
-    abrirMatchReal();
-    return;
-  }
-
-  err.style.display = 'block';
-  input.value = '';
-  input.focus();
-}
+// Si la sesión se cerró mientras se usaba, se avisa sin borrar lo que se estaba escribiendo.
+(function () {
+  var pedir = window.fetch;
+  window.fetch = function () {
+    return pedir.apply(window, arguments).then(function (r) {
+      if (r.status === 401 && r.url.indexOf(RAILWAY + '/api/') === 0) r.clone().json().then(function (d) {
+        if (!d || !d.ingreso || document.getElementById('aviso-ingreso')) return;
+        var a = document.createElement('a'); a.id = 'aviso-ingreso'; a.href = '/entrar?ir=%2Fruthina%2F'; a.textContent = 'Tu sesión se cerró. Tocá acá para entrar de nuevo.';
+        a.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;background:#c8102e;color:#fff;text-align:center;padding:12px;font:700 14px Inter,sans-serif;text-decoration:none';
+        document.body.appendChild(a);
+      }).catch(function () {});
+      return r;
+    });
+  };
+})();
 
 function aplicarSesionUI() {
   if (!SESION) return;
@@ -2990,7 +2959,8 @@ function aplicarSesionUI() {
     var header = document.querySelector('.chdr');
     if (header) header.appendChild(badge);
   }
-  badge.innerHTML = (esVendedor ? '👤 ' : '⭐ ') + SESION.nombre
+  badge.innerHTML = (esVendedor ? '👤 ' : '⭐ ') + esc2(SESION.nombre)
+    + (esVendedor ? '' : ' <button onclick="verRegistro()" style="background:transparent;border:none;color:#9cc4ff;font-size:11px;cursor:pointer;font-weight:700;padding:0">Registro</button>')
     + ' <button onclick="cerrarSesion()" style="background:transparent;border:none;color:#ff8a8a;font-size:11px;cursor:pointer;font-weight:700;padding:0">Salir</button>';
 }
 
@@ -3077,6 +3047,22 @@ async function exportarStockPDF() {
   } finally {
     if (lbl) lbl.textContent = orig;
   }
+}
+
+// Quién cargó o cambió cada cosa (lo ve administración)
+async function verRegistro() {
+  var v = document.getElementById('registro-overlay');
+  if (!v) {
+    v = document.createElement('div'); v.id = 'registro-overlay';
+    v.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9998;display:flex;align-items:center;justify-content:center;padding:16px';
+    v.innerHTML = '<div role="dialog" aria-label="Registro" style="background:#fff;border-radius:14px;width:min(720px,100%);max-height:85vh;display:flex;flex-direction:column;font-family:Inter,sans-serif"><div style="display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid #ddd"><b style="font-size:16px">Quién hizo cada cosa</b><button onclick="document.getElementById(\'registro-overlay\').remove()" style="border:none;background:#eee;border-radius:8px;padding:8px 12px;cursor:pointer;font-weight:700">Cerrar</button></div><div id="registro-lista" style="overflow:auto;padding:6px 18px 16px;font-size:13px;color:#222"></div></div>';
+    document.body.appendChild(v);
+  }
+  var l = document.getElementById('registro-lista'); l.textContent = 'Cargando…';
+  try {
+    var r = await fetch('/api/registro'), d = await r.json(); if (!r.ok) throw new Error(d.error);
+    l.innerHTML = d.length ? d.map(function(x) { return '<div style="padding:9px 0;border-bottom:1px solid #eee"><b>' + esc2(x.nombre) + '</b> · ' + esc2(x.accion) + (x.detalle ? ' · ' + esc2(x.detalle) : '') + '<div style="color:#666;font-size:12px;margin-top:2px">' + fechaHoraCarga(x.fecha) + '</div></div>'; }).join('') : 'Todavía no hay nada anotado.';
+  } catch(e) { l.textContent = 'No se pudo abrir el registro: ' + e.message; }
 }
 
 function verificarSesion() {
@@ -4087,7 +4073,7 @@ async function buscarInfoAuto() {
   var results = document.getElementById('infoauto-results');
   results.innerHTML = '<div style="color:#aaa;text-align:center;padding:16px">Buscando en InfoAuto...</div>';
   try {
-    var resp = await fetch('https://compara-conejo-production.up.railway.app/api/infoauto/search?q=' + encodeURIComponent(q) + '&pageSize=20');
+    var resp = await fetch('/api/infoauto/search?q=' + encodeURIComponent(q) + '&pageSize=20');
     var data = await resp.json();
     if (data.error) { results.innerHTML = '<div style="color:#e74c3c;padding:10px">❌ ' + data.error + '</div>'; return; }
     var items = Array.isArray(data) ? data : [];
@@ -4130,7 +4116,7 @@ async function verPrecioInfoAuto(codia, nombre) {
   loading.textContent = 'Cargando precio de ' + nombre + '...';
   results.insertBefore(loading, results.firstChild);
   try {
-    var resp = await fetch('https://compara-conejo-production.up.railway.app/api/infoauto/precio/' + codia);
+    var resp = await fetch('/api/infoauto/precio/' + codia);
     var data = await resp.json();
     loading.remove();
     // data es un array de precios por anio
@@ -4397,7 +4383,7 @@ async function verPrecioInfoAuto(codia, nombre) {
 
 <script>
 (function(){
-  var API = 'https://compara-conejo-production.up.railway.app';
+  var API = location.origin;
   var BANCOS_KQ = [
     { key:'bancor', label:'Bancor' },
     { key:'nacion', label:'Nación' },
@@ -4423,7 +4409,7 @@ async function verPrecioInfoAuto(codia, nombre) {
     var h=Math.round(m/60); if(h<24) return 'hace '+h+' h';
     return 'hace '+Math.round(h/24)+' d';
   }
-  function yo(){ try{ return (window.SESION && SESION.nombre) || (JSON.parse(localStorage.getItem('ruthina_sesion')||'{}').nombre) || ''; }catch(e){ return ''; } }
+  function yo(){ try{ return (window.SESION && SESION.nombre) || ''; }catch(e){ return ''; } }
 
   function badge(n){
     ['kq-badge-herr','kq-badge-menu'].forEach(function(id){
