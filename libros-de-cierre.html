@@ -843,6 +843,13 @@ function hojaParaPdf(id){
   return clone;
 }
 let downloadsCap;
+// Copia en Drive (RESPALDO APPSHEET). Va aparte: si falla, el PDF se baja igual.
+function respaldarPDF(tipo, dominio, auto, blob) {
+  var f = new FileReader();
+  f.onload = function(){ fetch('/api/informe', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({tipo:tipo, dominio:dominio, auto:auto, dataB64:f.result.split(',')[1]})}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); }).catch(function(e){ console.error('respaldo', e); }); };
+  f.readAsDataURL(blob);
+}
+const datoLibro=re=>{ const k=Object.keys(state).find(k=>re.test(k)&&state[k]); return k?String(state[k]):''; };
 async function descargarPdf(ids, btn){
   if(typeof html2pdf==='undefined'){ toast('No se pudo cargar el generador de PDF. Usá "Imprimir hoja" y elegí Guardar como PDF.'); return; }
   const label=btn.textContent; btn.disabled=true; btn.textContent='Generando PDF…';
@@ -860,6 +867,7 @@ async function descargarPdf(ids, btn){
     }).from(wrap).outputPdf('blob');
     window.scrollTo(0,y);
     const filename=nombrePdf(ids);
+    respaldarPDF('libro', datoLibro(/(dominio|p_v_dom)$/), [datoLibro(/(marca|p_v_mm)$/), datoLibro(/modelo$/), clienteDe(ids[0])].filter(Boolean).join(' '), blob);
     if(downloadsCap===undefined){ try{ downloadsCap = (window.claude && claude.use) ? await claude.use('downloads') : null; }catch(e){ downloadsCap=null; } }
     if(downloadsCap){
       try{ await downloadsCap.save({filename, data:blob}); toast('PDF descargado'); }

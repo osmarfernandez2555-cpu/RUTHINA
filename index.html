@@ -1520,6 +1520,12 @@ function psaDatosPDF(){
   return {tipo:tipo,monto:monto,gastos:gastos,pct:pct,neto:Math.max(0,monto-gastos),cuota:cuota,n:n,manual:manual>0,plan:plan};
 }
 
+// Copia en Drive (RESPALDO APPSHEET). Va aparte: si falla, el PDF se baja igual.
+function respaldarPDF(tipo, dominio, auto, blob) {
+  var f = new FileReader();
+  f.onload = function(){ fetch('/api/informe', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({tipo:tipo, dominio:dominio, auto:auto, dataB64:f.result.split(',')[1]})}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); }).catch(function(e){ console.error('respaldo', e); }); };
+  f.readAsDataURL(blob);
+}
 function genPDF(){
   var btn=document.getElementById('bgen');
   if(!gv('bm')&&!gn('bpl')){ snkShow('Ingresa modelo y precio'); return; }
@@ -1676,6 +1682,7 @@ function genPDF(){
     doc.setFillColor(15,52,96);doc.rect(0,277,W,20,'F');doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(150,150,150);
     doc.text(E.nombre+' - '+E.ciudad+' - '+E.web,W/2,287,{align:'center'});
     doc.save('Presupuesto_'+(d.cliente||'Cliente').replace(/\s+/g,'_')+'_Tutu.pdf');
+    respaldarPDF('presupuesto', d.patente, [d.modelo,d.anio,d.cliente].filter(Boolean).join(' '), doc.output('blob'));
     snkShow('PDF descargado');
   } catch(e){ snkShow('Error: '+e.message); console.error(e); }
   btn.disabled=false; btn.textContent='Generar PDF del Presupuesto';
