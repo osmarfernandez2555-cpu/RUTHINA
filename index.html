@@ -1187,7 +1187,7 @@ function addBubble(html, from) {
   lastFrom = from;
   var row = document.createElement('div');
   row.className = 'mr ' + (isOut?'out':'in') + (isGap?' gap':'');
-  var txt = isOut ? esc(html).replace(/\n/g,'<br>') : html.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\*(.*?)\*/g,'<em>$1</em>').replace(/\n/g,'<br>');
+  var txt = isOut ? esc(html).replace(/\n/g,'<br>') : esc(html).replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\*(.*?)\*/g,'<em>$1</em>').replace(/\n/g,'<br>');
   var sndr = (!isOut && isGap) ? '<div class="bsndr">Ruthina</div>' : '';
   row.innerHTML = '<div class="bbl">' + sndr + txt + '<div class="bt">' + now + '</div></div>';
   msgs.appendChild(row);
@@ -1911,8 +1911,8 @@ async function stockCargarTexto() {
       body: JSON.stringify({texto, ubicacion, moneda, telefono})
     });
     var data = await resp.json();
-    if (data.error) { stockMostrarResultado('<div class="match-err">'+data.error+'</div>'); return; }
-    var html2 = '<div class="match-bulk-result">✅ Guardados: <strong>'+data.guardados+'</strong> autos';
+    if (data.error) { stockMostrarResultado('<div class="match-err">'+esc2(data.error)+'</div>'); return; }
+    var html2 = '<div class="match-bulk-result">✅ Guardados: <strong>'+esc2(data.guardados)+'</strong> autos';
     if (data.saltados) html2 += ' · Ya existían: '+data.saltados;
     if (data.errores) html2 += ' · Errores: '+data.errores;
     html2 += ' · Ubicación: <strong>'+ubicacion+'</strong></div>';
@@ -1923,7 +1923,7 @@ async function stockCargarTexto() {
     }
     stockMostrarResultado(html2);
     document.getElementById('stock-texto').value = '';
-  } catch(e) { stockMostrarResultado('<div class="match-err">Error: '+e.message+'</div>'); }
+  } catch(e) { stockMostrarResultado('<div class="match-err">Error: '+esc2(e.message)+'</div>'); }
   btn.disabled = false; btn.textContent = '📥 Parsear y guardar autos';
 }
 
@@ -1942,8 +1942,8 @@ async function stockCargarPDF() {
       body: JSON.stringify({pdf: stockPDFData, ubicacion, moneda, telefono})
     });
     var data = await resp.json();
-    if (data.error) { stockMostrarResultado('<div class="match-err">'+data.error+'</div>'); return; }
-    var html2 = '<div class="match-bulk-result">✅ Guardados: <strong>'+data.guardados+'</strong> autos del PDF';
+    if (data.error) { stockMostrarResultado('<div class="match-err">'+esc2(data.error)+'</div>'); return; }
+    var html2 = '<div class="match-bulk-result">✅ Guardados: <strong>'+esc2(data.guardados)+'</strong> autos del PDF';
     if (data.saltados) html2 += ' · Ya existían: '+data.saltados;
     if (data.errores) html2 += ' · Errores: '+data.errores;
     html2 += ' · Ubicación: <strong>'+ubicacion+'</strong></div>';
@@ -1956,7 +1956,7 @@ async function stockCargarPDF() {
     stockPDFData = null;
     document.getElementById('stock-file-name').textContent = '';
     btn.style.display = 'none';
-  } catch(e) { stockMostrarResultado('<div class="match-err">Error: '+e.message+'</div>'); }
+  } catch(e) { stockMostrarResultado('<div class="match-err">Error: '+esc2(e.message)+'</div>'); }
   btn.disabled = false; btn.textContent = '📥 Procesar PDF y guardar autos';
 }
 
@@ -1968,10 +1968,10 @@ async function migrarStock(){
   try {
     var resp = await fetch('/api/migrar-stock', {method:'POST', headers:{'Content-Type':'application/json'}});
     var data = await resp.json();
-    if(data.error){ res.innerHTML='<div class="match-err">'+data.error+'</div>'; }
+    if(data.error){ res.innerHTML='<div class="match-err">'+esc2(data.error)+'</div>'; }
     else{ res.innerHTML='<div class="match-bulk-result">✅ Migrados: <strong>'+data.guardados+'</strong> · Ya existían: '+data.saltados+(data.errores?' · Errores: '+data.errores:'')+'</div>'; btn.style.display='none'; }
     res.style.display='block';
-  } catch(e){ res.innerHTML='<div class="match-err">Error: '+e.message+'</div>'; res.style.display='block'; }
+  } catch(e){ res.innerHTML='<div class="match-err">Error: '+esc2(e.message)+'</div>'; res.style.display='block'; }
   btn.disabled=false; if(btn.style.display!='none') btn.textContent='🚀 Migrar stock hardcodeado a la base de datos';
 }
 
@@ -1989,17 +1989,17 @@ async function matchCargarLista(){
       body: JSON.stringify({texto: texto})
     });
     var data = await resp.json();
-    if(data.error){ resDiv.innerHTML='<div class="match-err">'+data.error+'</div>'; resDiv.style.display='block'; return; }
+    if(data.error){ resDiv.innerHTML='<div class="match-err">'+esc2(data.error)+'</div>'; resDiv.style.display='block'; return; }
     
     var html2 = '<div class="match-bulk-result">✅ Guardados: <strong>'+data.guardados+'</strong> clientes'+(data.errores?' · Errores: '+data.errores:'')+'</div>';
     if (data.clientes && data.clientes.length > 0) {
       html2 += '<div style="font-size:11px;color:#667781;margin-top:6px">';
       data.clientes.forEach(function(cl){
         var tags = [];
-        if (cl.dni) tags.push('🪪 '+cl.dni);
-        if (['si','sí','true'].indexOf(String(cl.tiene_permuta||'').toLowerCase())!==-1) tags.push('🔄 Permuta'+(cl.auto_permuta?': '+cl.auto_permuta:''));
+        if (cl.dni) tags.push('🪪 '+esc2(cl.dni));
+        if (['si','sí','true'].indexOf(String(cl.tiene_permuta||'').toLowerCase())!==-1) tags.push('🔄 Permuta'+(cl.auto_permuta?': '+esc2(cl.auto_permuta):''));
         if (['si','sí','true'].indexOf(String(cl.tiene_garantes||'').toLowerCase())!==-1) tags.push('👤 Garante');
-        html2 += '<div>'+cl.nombre+(tags.length?' — '+tags.join(' · '):'')+'</div>';
+        html2 += '<div>'+esc2(cl.nombre)+(tags.length?' — '+tags.join(' · '):'')+'</div>';
       });
       html2 += '</div>';
     }
@@ -2007,8 +2007,8 @@ async function matchCargarLista(){
     if(data.matches && data.matches.length > 0){
       html2 += '<div class="match-bulk-match"><div class="match-bulk-match-title">🎯 ¡MATCHES ENCONTRADOS! ('+data.matches.length+')</div>';
       data.matches.forEach(function(m){
-        html2 += '<div class="match-bulk-match-item"><strong>'+m.cliente+'</strong> busca '+m.busca+' → ';
-        m.autos.forEach(function(a){ html2 += a.marca+' '+a.modelo+' '+a.anio+' '+a.precio+' '+a.moneda+' ('+( a.ubicacion||'Tutu')+') '; });
+        html2 += '<div class="match-bulk-match-item"><strong>'+esc2(m.cliente)+'</strong> busca '+esc2(m.busca)+' → ';
+        m.autos.forEach(function(a){ html2 += esc2(a.marca)+' '+esc2(a.modelo)+' '+esc2(a.anio)+' '+esc2(a.precio)+' '+esc2(a.moneda)+' ('+esc2(a.ubicacion||'Tutu')+') '; });
         html2 += '</div>';
       });
       html2 += '</div>';
@@ -2020,7 +2020,7 @@ async function matchCargarLista(){
     resDiv.style.display = 'block';
     document.getElementById('match-bulk-texto').value = '';
   } catch(e){
-    resDiv.innerHTML='<div class="match-err">Error: '+e.message+'</div>';
+    resDiv.innerHTML='<div class="match-err">Error: '+esc2(e.message)+'</div>';
     resDiv.style.display='block';
   }
   btn.disabled=false; btn.textContent='📥 Parsear y guardar lista';
@@ -2045,7 +2045,7 @@ async function matchBuscar(){
     var data = await resp.json();
     
     if(data.error){ 
-      document.getElementById('match-results').innerHTML='<div class="match-err">'+data.error+'</div>';
+      document.getElementById('match-results').innerHTML='<div class="match-err">'+esc2(data.error)+'</div>';
       btn.disabled=false; btn.textContent='🔍 Buscar en todo el stock';
       return;
     }
@@ -2073,21 +2073,21 @@ async function matchBuscar(){
         '<button class="btn-eliminar-auto" onclick="eliminarAuto('+a.id+',this)" title="Eliminar del stock">✕</button>'+
         '<div class="match-item-header">'+
           '<div>'+
-            '<div class="match-item-title">'+[a.marca,a.modelo,a.version].filter(Boolean).join(' ')+(a.anio?' '+a.anio:'')+'</div>'+
+            '<div class="match-item-title">'+esc2([a.marca,a.modelo,a.version].filter(Boolean).join(' '))+(a.anio?' '+esc2(a.anio):'')+'</div>'+
           '</div>'+
           '<span class="match-item-ubicacion '+(esTutu?'tutu':'externa')+'">'+
-            (esTutu?'🏢 ':'📍 ')+ubicLabel+
+            (esTutu?'🏢 ':'📍 ')+esc2(ubicLabel)+
           '</span>'+
         '</div>'+
-        '<div class="match-item-precio">'+fmtMatch(a.precio, a.moneda)+'</div>'+
+        '<div class="match-item-precio">'+esc2(fmtMatch(a.precio, a.moneda))+'</div>'+
         '<div class="match-item-grid">'+
           '<div class="match-item-dato"><div class="match-item-dato-label">KM</div><div class="match-item-dato-val">'+(a.km?Number(a.km).toLocaleString('es-AR')+' km':'0 km')+'</div></div>'+
-          '<div class="match-item-dato"><div class="match-item-dato-label">Color</div><div class="match-item-dato-val">'+(a.color||'-')+'</div></div>'+
-          '<div class="match-item-dato"><div class="match-item-dato-label">Estado</div><div class="match-item-dato-val">'+(a.estado||'Disponible')+'</div></div>'+
+          '<div class="match-item-dato"><div class="match-item-dato-label">Color</div><div class="match-item-dato-val">'+esc2(a.color||'-')+'</div></div>'+
+          '<div class="match-item-dato"><div class="match-item-dato-label">Estado</div><div class="match-item-dato-val">'+esc2(a.estado||'Disponible')+'</div></div>'+
         '</div>'+
-        (telLabel?'<div style="font-size:12px;color:#60a5fa;margin-top:6px">📞 '+telLabel+'</div>':'')+
+        (telLabel?'<div style="font-size:12px;color:#60a5fa;margin-top:6px">📞 '+esc2(telLabel)+'</div>':'')+
         (cargaTxt?'<div style="font-size:11px;color:#94a3b8;margin-top:3px">🕐 Cargado '+cargaTxt+'</div>':'')+
-        (a.notas?'<div class="match-notas">📝 '+a.notas+'</div>':'')+
+        (a.notas?'<div class="match-notas">📝 '+esc2(a.notas)+'</div>':'')+
       '</div>';
     }
     
@@ -2102,7 +2102,7 @@ async function matchBuscar(){
     
     resultDiv.innerHTML = html2;
   } catch(e){
-    document.getElementById('match-results').innerHTML='<div class="match-err">Error: '+e.message+'</div>';
+    document.getElementById('match-results').innerHTML='<div class="match-err">Error: '+esc2(e.message)+'</div>';
   }
   
   // Buscar clientes esperando ese auto
@@ -2127,9 +2127,9 @@ async function matchBuscar(){
       clist.innerHTML = clientesUnicos.map(function(c){
         return '<div class="cliente-item">'+
           '<div style="flex:1">'+
-            '<div class="cliente-nombre">👤 <strong>'+c.nombre+'</strong></div>'+
-            '<div class="cliente-tel" style="margin-top:3px">'+(c.telefono?'📞 <a href="'+linkWA(c.telefono)+'" target="_blank" style="color:#25d366;text-decoration:none;font-weight:600" onclick="event.stopPropagation()">'+c.telefono+' ↗</a>':'Sin teléfono')+'</div>'+
-            '<div style="font-size:12px;color:#92400E;margin-top:3px;font-weight:600">🔍 Busca: '+(c.modelo||'No especificado')+'</div>'+
+            '<div class="cliente-nombre">👤 <strong>'+esc2(c.nombre)+'</strong></div>'+
+            '<div class="cliente-tel" style="margin-top:3px">'+(c.telefono?'📞 <a href="'+linkWA(c.telefono)+'" target="_blank" style="color:#25d366;text-decoration:none;font-weight:600" onclick="event.stopPropagation()">'+esc2(c.telefono)+' ↗</a>':'Sin teléfono')+'</div>'+
+            '<div style="font-size:12px;color:#92400E;margin-top:3px;font-weight:600">🔍 Busca: '+esc2(c.modelo||'No especificado')+'</div>'+
           '</div>'+
           '<button class="btn-cliente-ok" onclick="marcarClienteEncontrado('+c.id+', this)">✓ Encontrado</button>'+
         '</div>';
@@ -2204,17 +2204,17 @@ async function compBuscar(){
     var match=texto.match(/\{[\s\S]*\}/);
     if(!match) throw new Error('No se encontro JSON en: '+texto.substring(0,100));
     var r; try{ r=JSON.parse(match[0]); } catch(e){ throw new Error('JSON invalido: '+match[0].substring(0,100)); }
-    if(r.error){ document.getElementById('comp-ml-content').innerHTML='<div class="comp-err">'+r.error+'</div>'; }
+    if(r.error){ document.getElementById('comp-ml-content').innerHTML='<div class="comp-err">'+esc2(r.error)+'</div>'; }
     else{
       compMLProm=r.promedio;
       var m=r.moneda||compMon;
       var h2='<div class="comp-prom-val">'+compFmt(r.promedio,m)+'</div><div class="comp-prom-sub">Promedio de '+(r.cantidad||(r.listings&&r.listings.length)||'?')+' avisos en ML</div><div class="comp-stats"><div class="comp-stat"><div class="comp-stat-l">Minimo</div><div class="comp-stat-v">'+compFmt(r.minimo,m)+'</div></div><div class="comp-stat"><div class="comp-stat-l">Maximo</div><div class="comp-stat-v">'+compFmt(r.maximo,m)+'</div></div><div class="comp-stat"><div class="comp-stat-l">Avisos</div><div class="comp-stat-v">'+(r.cantidad||(r.listings&&r.listings.length)||'?')+'</div></div></div>';
-      if(r.listings&&r.listings.length){h2+='<div class="comp-listings">';for(var l of r.listings) h2+='<div class="comp-litem"><span class="comp-ltitle">'+l.titulo+'</span><span class="comp-lprice">'+compFmt(l.precio,l.moneda||m)+'</span></div>';h2+='</div>';}
-      if(r.nota) h2+='<div class="comp-nota">'+r.nota+'</div>';
+      if(r.listings&&r.listings.length){h2+='<div class="comp-listings">';for(var l of r.listings) h2+='<div class="comp-litem"><span class="comp-ltitle">'+esc2(l.titulo)+'</span><span class="comp-lprice">'+compFmt(l.precio,l.moneda||m)+'</span></div>';h2+='</div>';}
+      if(r.nota) h2+='<div class="comp-nota">'+esc2(r.nota)+'</div>';
       document.getElementById('comp-ml-content').innerHTML=h2;
       compActualizarResumen();
     }
-  }catch(e){ document.getElementById('comp-ml-content').innerHTML='<div class="comp-err">Error: '+e.message+'</div>'; }
+  }catch(e){ document.getElementById('comp-ml-content').innerHTML='<div class="comp-err">Error: '+esc2(e.message)+'</div>'; }
   btn.disabled=false; btn.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Buscar precios en ML';
 }
 function compCalcFB(){
@@ -2422,9 +2422,9 @@ async function cargarPanelClientes() {
       div.style.cssText = 'display:flex;align-items:center;justify-content:space-between;background:#1a1a2e;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:12px 16px;cursor:pointer;margin-bottom:6px';
       var colorBadge = item.matchCount > 0 ? '#16a34a' : '#888';
       var bgBadge = item.matchCount > 0 ? '#dcfce7' : '#f3f4f6';
-      div.innerHTML = '<div><div style="font-size:14px;font-weight:700;color:#fff">' + (item.c.nombre || 'Sin nombre') + '</div>'
-        + '<div style="font-size:12px;color:#aaa;margin-top:2px">' + (item.busqueda || '-') + (item.anio ? ' - ' + item.anio : '') + '</div>'
-        + (item.c.telefono ? '<div style="font-size:11px;margin-top:1px"><a href="' + linkWA(item.c.telefono) + '" target="_blank" style="color:#25d366;text-decoration:none;font-weight:600" onclick="event.stopPropagation()">📞 ' + item.c.telefono + ' ↗</a></div>' : '')
+      div.innerHTML = '<div><div style="font-size:14px;font-weight:700;color:#fff">' + esc2(item.c.nombre||'Sin nombre') + '</div>'
+        + '<div style="font-size:12px;color:#aaa;margin-top:2px">' + esc2(item.busqueda||'-') + (item.anio ? ' - ' + esc2(item.anio) : '') + '</div>'
+        + (item.c.telefono ? '<div style="font-size:11px;margin-top:1px"><a href="' + linkWA(item.c.telefono) + '" target="_blank" style="color:#25d366;text-decoration:none;font-weight:600" onclick="event.stopPropagation()">📞 ' + esc2(item.c.telefono) + ' ↗</a></div>' : '')
         + '</div><div style="background:' + bgBadge + ';color:' + colorBadge + ';border-radius:20px;padding:4px 12px;font-size:13px;font-weight:800;white-space:nowrap">'
         + item.matchCount + (item.matchCount === 1 ? ' match' : ' matches') + '</div>';
       div.addEventListener('click', function() {
@@ -2435,7 +2435,7 @@ async function cargarPanelClientes() {
     lista.innerHTML = '';
     lista.appendChild(frag);
   } catch(e) {
-    lista.innerHTML = '<div style="color:#e74c3c;font-size:13px;text-align:center;padding:20px">Error: ' + e.message + '</div>';
+    lista.innerHTML = '<div style="color:#e74c3c;font-size:13px;text-align:center;padding:20px">Error: ' + esc2(e.message) + '</div>';
   }
   if (btn) { btn.disabled = false; btn.textContent = 'Actualizar'; }
 }
@@ -2483,10 +2483,10 @@ async function verMatchesCliente(idx, matchCount) {
       + '<div style="font-size:11px;font-weight:800;letter-spacing:0.4px;color:#f5a623;margin-bottom:5px">🔄 PERMUTA: SÍ</div>'
       + '<div style="font-size:14px;font-weight:700;color:#fff">' + (esc2(permutaAutoTitulo) || 'Vehículo a permutar (sin detalle)') + '</div>'
       + '<div style="display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:#ccc;margin-top:4px">'
-      + (permAnio ? '<span>📅 ' + permAnio + '</span>' : '')
+      + (permAnio ? '<span>📅 ' + esc2(permAnio) + '</span>' : '')
       + (permKm ? '<span>🛣️ ' + Number(String(permKm).replace(/\D/g,'')).toLocaleString('es-AR') + ' km</span>' : '')
-      + (permColor ? '<span>🎨 ' + permColor + '</span>' : '')
-      + (permValor ? '<span>💵 Estimado: <strong style="color:#4ade80">' + fmtMoneda(permValor) + '</strong></span>' : '')
+      + (permColor ? '<span>🎨 ' + esc2(permColor) + '</span>' : '')
+      + (permValor ? '<span>💵 Estimado: <strong style="color:#4ade80">' + esc2(fmtMoneda(permValor)) + '</strong></span>' : '')
       + '</div></div>';
   } else {
     permutaHTML = '<div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);font-size:12px;color:#999">🔄 Permuta: <strong style="color:#ccc">No</strong></div>';
@@ -2497,8 +2497,8 @@ async function verMatchesCliente(idx, matchCount) {
     garantesHTML = '<div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(96,165,250,0.3)">'
       + '<div style="font-size:11px;font-weight:800;letter-spacing:0.4px;color:#60a5fa;margin-bottom:5px">👤 GARANTES: SÍ</div>'
       + '<div style="display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:#ccc">'
-      + (garanteNombre ? '<span>' + garanteNombre + '</span>' : '<span style="color:#888">Sin nombre cargado</span>')
-      + (garanteDni ? '<span>🪪 DNI: <strong style="color:#fff">' + garanteDni + '</strong></span>' : '')
+      + (garanteNombre ? '<span>' + esc2(garanteNombre) + '</span>' : '<span style="color:#888">Sin nombre cargado</span>')
+      + (garanteDni ? '<span>🪪 DNI: <strong style="color:#fff">' + esc2(garanteDni) + '</strong></span>' : '')
       + '</div></div>';
   } else {
     garantesHTML = '<div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);font-size:12px;color:#999">👤 Garantes: <strong style="color:#ccc">No</strong></div>';
@@ -2520,7 +2520,7 @@ async function verMatchesCliente(idx, matchCount) {
         var tiene = v && Number(String(v).replace(/[^\d.]/g,'')) > 0;
         var rech = !tiene && bancoRechazado(c, b.key, false);
         return '<span style="background:'+(tiene?'rgba(74,222,128,0.12)':rech?'rgba(239,68,68,0.15)':'#0d0d1a')+';border:1px solid '+(tiene?'rgba(74,222,128,0.4)':rech?'rgba(239,68,68,0.6)':'rgba(255,255,255,0.1)')+';border-radius:6px;padding:3px 9px;font-size:12px;color:'+(tiene?'#4ade80':rech?'#f87171':'#666')+'">'
-          + b.label + (tiene ? ': <strong>' + fmtMoneda(v) + '</strong>' : rech ? ' ✗ <strong>rechazado</strong>' : '')
+          + b.label + (tiene ? ': <strong>' + esc2(fmtMoneda(v)) + '</strong>' : rech ? ' ✗ <strong>rechazado</strong>' : '')
           + '</span>';
       }).join('')
     + '</div></div>';
@@ -2529,14 +2529,14 @@ async function verMatchesCliente(idx, matchCount) {
   var hayGar = tieneGarantes || BANCOS_GAR_DET.some(function(b){ return c[b.key]; });
   if (hayGar) {
     bancosHTML += '<div style="margin-top:8px;padding-top:8px;border-top:1px dashed rgba(255,255,255,0.12)">'
-      + '<div style="font-size:11px;font-weight:800;letter-spacing:0.4px;color:#aaa;margin-bottom:5px">👥 GARANTE / COTITULAR' + ((garanteNombre || garanteDni) ? ' <span style="font-weight:600;color:#888">· ' + [garanteNombre, garanteDni].filter(Boolean).join(' · ') + '</span>' : '') + '</div>'
+      + '<div style="font-size:11px;font-weight:800;letter-spacing:0.4px;color:#aaa;margin-bottom:5px">👥 GARANTE / COTITULAR' + ((garanteNombre || garanteDni) ? ' <span style="font-weight:600;color:#888">· ' + esc2([garanteNombre, garanteDni].filter(Boolean).join(' · ')) + '</span>' : '') + '</div>'
       + '<div style="display:flex;flex-wrap:wrap;gap:8px">'
       + BANCOS_GAR_DET.map(function(b) {
           var v = c[b.key] || '';
           var tiene = v && Number(String(v).replace(/[^\d.]/g,'')) > 0;
           var rech = !tiene && bancoRechazado(c, b.key, true);
           return '<span style="background:'+(tiene?'rgba(74,222,128,0.12)':rech?'rgba(239,68,68,0.15)':'#0d0d1a')+';border:1px solid '+(tiene?'rgba(74,222,128,0.4)':rech?'rgba(239,68,68,0.6)':'rgba(255,255,255,0.1)')+';border-radius:6px;padding:3px 9px;font-size:12px;color:'+(tiene?'#4ade80':rech?'#f87171':'#666')+'">'
-            + b.label + (tiene ? ': <strong>' + fmtMoneda(v) + '</strong>' : rech ? ' ✗ <strong>rechazado</strong>' : '')
+            + b.label + (tiene ? ': <strong>' + esc2(fmtMoneda(v)) + '</strong>' : rech ? ' ✗ <strong>rechazado</strong>' : '')
             + '</span>';
         }).join('')
       + '</div></div>';
@@ -2548,10 +2548,10 @@ async function verMatchesCliente(idx, matchCount) {
     + (tiempoDesdeCarga(c.created_at) ? '<div style="font-size:11px;color:#777">🕐 Cargado ' + tiempoDesdeCarga(c.created_at) + '</div>' : '')
     + '</div>'
     + '<div style="display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:#f0f0f0">'
-    + (busqueda ? '<span>🚗 Busca: <strong style="color:#fff">' + busqueda + (anio ? ' ' + anio : '') + '</strong></span>' : '')
-    + (presupuesto ? '<span>💰 Presupuesto: <strong style="color:#4ade80">' + fmtMoneda(presupuesto) + '</strong></span>' : '<span style="color:#888">💰 Presupuesto: sin datos</span>')
-    + (telefono ? '<span>📞 <a href="' + linkWA(telefono) + '" target="_blank" style="color:#25d366;text-decoration:none;font-weight:700">' + telefono + ' ↗</a></span>' : '')
-    + (dni ? '<span>🪪 DNI: <strong style="color:#fff">' + dni + '</strong></span>' : '<span style="color:#888">🪪 DNI: sin datos</span>')
+    + (busqueda ? '<span>🚗 Busca: <strong style="color:#fff">' + esc2(busqueda) + (anio ? ' ' + esc2(anio) : '') + '</strong></span>' : '')
+    + (presupuesto ? '<span>💰 Presupuesto: <strong style="color:#4ade80">' + esc2(fmtMoneda(presupuesto)) + '</strong></span>' : '<span style="color:#888">💰 Presupuesto: sin datos</span>')
+    + (telefono ? '<span>📞 <a href="' + linkWA(telefono) + '" target="_blank" style="color:#25d366;text-decoration:none;font-weight:700">' + esc2(telefono) + ' ↗</a></span>' : '')
+    + (dni ? '<span>🪪 DNI: <strong style="color:#fff">' + esc2(dni) + '</strong></span>' : '<span style="color:#888">🪪 DNI: sin datos</span>')
     + '</div>'
     + permutaHTML
     + garantesHTML
@@ -2582,24 +2582,24 @@ async function verMatchesCliente(idx, matchCount) {
       }
       autosHTML += '<div style="background:#1a1a2e;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:12px 16px">'
         + '<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px">'
-        + '<div style="font-size:14px;font-weight:700;color:#fff">' + [a.marca, a.modelo, a.version].filter(Boolean).join(' ') + '</div>'
+        + '<div style="font-size:14px;font-weight:700;color:#fff">' + esc2([a.marca, a.modelo, a.version].filter(Boolean).join(' ')) + '</div>'
         + '<div style="font-size:15px;font-weight:800;color:#c8102e">' + precio + '</div>'
         + '</div>'
         + '<div style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:#aaa;align-items:center">'
-        + (a.anio ? '<span>📅 ' + a.anio + anioBadge + '</span>' : '')
+        + (a.anio ? '<span>📅 ' + esc2(a.anio) + anioBadge + '</span>' : '')
         + (a.km ? '<span>🛣️ ' + Number(a.km).toLocaleString('es-AR') + ' km</span>' : '')
-        + (a.color ? '<span>🎨 ' + a.color + '</span>' : '')
-        + '<span>📍 <strong style="color:#ddd">' + ubicacion + '</strong></span>'
-        + (a.telefono ? '<span>📞 <strong style="color:#60a5fa">' + a.telefono + '</strong></span>' : (tieneTel ? '<span>' + tieneTel + '</span>' : ''))
+        + (a.color ? '<span>🎨 ' + esc2(a.color) + '</span>' : '')
+        + '<span>📍 <strong style="color:#ddd">' + esc2(ubicacion) + '</strong></span>'
+        + (a.telefono ? '<span>📞 <strong style="color:#60a5fa">' + esc2(a.telefono) + '</strong></span>' : (tieneTel ? '<span>' + tieneTel + '</span>' : ''))
         + '</div>'
         + (cargaTxt ? '<div style="font-size:11px;color:#777;margin-top:5px">🕐 Cargado ' + cargaTxt + '</div>' : '')
-        + (a.notas ? '<div style="font-size:11px;color:#888;margin-top:4px">' + a.notas + '</div>' : '')
+        + (a.notas ? '<div style="font-size:11px;color:#888;margin-top:4px">' + esc2(a.notas) + '</div>' : '')
         + '</div>';
     });
     autosHTML += '</div>';
     lista.innerHTML = headerHTML + autosHTML;
   } catch(e) {
-    lista.innerHTML = headerHTML + '<div style="color:#e74c3c;font-size:13px">Error: ' + e.message + '</div>';
+    lista.innerHTML = headerHTML + '<div style="color:#e74c3c;font-size:13px">Error: ' + esc2(e.message) + '</div>';
   }
 }
 
@@ -2635,7 +2635,7 @@ async function verDashboard() {
       var div = document.createElement('div');
       div.style.cssText = 'background:#1a1a2e;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:14px 16px;cursor:pointer;margin-bottom:10px';
       div.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">'
-        + '<div style="font-size:15px;font-weight:800;color:#fff">' + v.vendedor + '</div>'
+        + '<div style="font-size:15px;font-weight:800;color:#fff">' + esc2(v.vendedor) + '</div>'
         + '<div style="font-size:18px;font-weight:800;color:#7c3aed">' + v.total + ' clientes</div>'
         + '</div>'
         + '<div style="display:flex;gap:8px;flex-wrap:wrap">'
@@ -2651,7 +2651,7 @@ async function verDashboard() {
     lista.innerHTML = '';
     lista.appendChild(frag);
   } catch(e) {
-    lista.innerHTML = '<div style="color:#e74c3c;text-align:center;padding:20px">Error: ' + e.message + '</div>';
+    lista.innerHTML = '<div style="color:#e74c3c;text-align:center;padding:20px">Error: ' + esc2(e.message) + '</div>';
   }
 }
 
@@ -3078,7 +3078,7 @@ function verificarSesion() {
 }
 verificarSesion();
 
-function esc2(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function esc2(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 function fechaHoraCarga(fecha) {
   if (!fecha) return '';
   var d = new Date(fecha);
@@ -3145,7 +3145,7 @@ async function cargarPanelClientes() {
     } catch (ex) {}
     return;
   } catch(e) {
-    lista.innerHTML = '<div style="color:#e74c3c;font-size:13px;text-align:center;padding:20px">Error: ' + e.message + '</div>';
+    lista.innerHTML = '<div style="color:#e74c3c;font-size:13px;text-align:center;padding:20px">Error: ' + esc2(e.message) + '</div>';
   }
   if (btn) { btn.disabled = false; btn.textContent = 'Actualizar'; }
 }
@@ -3233,7 +3233,7 @@ async function renderBorrados(lista, q) {
       lista.appendChild(fila);
     });
   } catch (e) {
-    lista.innerHTML = '<div style="color:#e74c3c;font-size:13px;text-align:center;padding:20px">No se pudo cargar la papelera: ' + e.message + '</div>';
+    lista.innerHTML = '<div style="color:#e74c3c;font-size:13px;text-align:center;padding:20px">No se pudo cargar la papelera: ' + esc2(e.message) + '</div>';
   }
 }
 // Ventanita para elegir Hombre / Mujer (devuelve 'M', 'F' o null si cancela)
@@ -3554,13 +3554,13 @@ function crearTarjetaCliente(c, idx, matchCount, cal) {
   var header = document.createElement('div');
   header.style.cssText = 'display:flex;align-items:center;justify-content:space-between;cursor:pointer;margin-bottom:10px';
   header.innerHTML = '<div>'
-    + '<div style="font-size:14px;font-weight:700;color:'+txtMain+'">' + (c.nombre||'Sin nombre') + '</div>'
-    + '<div style="font-size:12px;color:'+txtSub+';margin-top:2px">' + (busqueda||'-') + (anio?' - '+anio:'') + '</div>'
-    + (c.telefono?'<div style="font-size:11px;margin-top:1px">&#128222; <a href="'+linkWA(c.telefono)+'" target="_blank" style="color:#25d366;text-decoration:none;font-weight:700" onclick="event.stopPropagation()">'+c.telefono+' ↗</a></div>':'')
-    + '<div style="font-size:11px;color:'+(c.dni?txtSub:txtMuted)+';margin-top:1px">&#127991; DNI: '+(c.dni||'sin datos')+'</div>'
-    + (c.presupuesto?'<div style="font-size:11px;color:'+txtMain+';font-weight:700;margin-top:1px">&#128176; '+c.presupuesto+'</div>':'')
+    + '<div style="font-size:14px;font-weight:700;color:'+txtMain+'">' + esc2(c.nombre||'Sin nombre') + '</div>'
+    + '<div style="font-size:12px;color:'+txtSub+';margin-top:2px">' + esc2(busqueda||'-') + (anio?' - '+esc2(anio):'') + '</div>'
+    + (c.telefono?'<div style="font-size:11px;margin-top:1px">&#128222; <a href="'+linkWA(c.telefono)+'" target="_blank" style="color:#25d366;text-decoration:none;font-weight:700" onclick="event.stopPropagation()">'+esc2(c.telefono)+' ↗</a></div>':'')
+    + '<div style="font-size:11px;color:'+(c.dni?txtSub:txtMuted)+';margin-top:1px">&#127991; DNI: '+esc2(c.dni||'sin datos')+'</div>'
+    + (c.presupuesto?'<div style="font-size:11px;color:'+txtMain+';font-weight:700;margin-top:1px">&#128176; '+esc2(c.presupuesto)+'</div>':'')
     + '<div style="font-size:11px;color:'+txtMain+';margin-top:1px">&#128260; Permuta: '+(tienePermutaPrev?('Sí — '+esc2(([c.permuta_marca,c.permuta_modelo].filter(Boolean).join(' ')||String(c.auto_permuta||'').trim())||'sin detalle')):'No')+'</div>'
-    + '<div style="font-size:11px;color:'+txtMain+';margin-top:1px">&#128100; Garantes: '+(tieneGarantesPrev?('Sí — '+([c.nombre_garante,c.dni_garante].filter(Boolean).join(' DNI ')||'sin detalle')):'No')+'</div>'
+    + '<div style="font-size:11px;color:'+txtMain+';margin-top:1px">&#128100; Garantes: '+(tieneGarantesPrev?('Sí — '+esc2(([c.nombre_garante,c.dni_garante].filter(Boolean).join(' DNI ')||'sin detalle'))):'No')+'</div>'
     + (c.visita?'<div style="font-size:12px;font-weight:800;color:#fdba74;margin-top:3px">&#128337; Visita: '+esc2(c.visita)+'</div>':'')
     + (c.created_at&&fechaHoraCarga(c.created_at)?'<div style="font-size:12px;font-weight:700;color:'+txtMain+';margin-top:3px">&#128197; Cargado el '+fechaHoraCarga(c.created_at)+' <span style="font-weight:400;color:'+txtMuted+'">('+String(tiempoDesdeCarga(c.created_at)).split(' · ')[0]+')</span></div>':'')
     + '</div>'
@@ -4050,9 +4050,9 @@ async function cargarClientesVendedor(vendedor, cal) {
       var calBg = c.calificacion==='sirve'?'#dcfce7':c.calificacion==='no_sirve'?'#fee2e2':'#f3f4f6';
       var calLabel = c.calificacion==='sirve'?'Sirve':c.calificacion==='no_sirve'?'No sirve':'Sin calificar';
       div.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center">'
-        + '<div><div style="font-size:14px;font-weight:700;color:#fff">' + (c.nombre||'-') + '</div>'
-        + '<div style="font-size:12px;color:#aaa">' + (c.modelo||'') + (c.anio?' '+c.anio:'') + '</div>'
-        + (c.telefono?'<div style="font-size:11px"><a href="'+linkWA(c.telefono)+'" target="_blank" style="color:#25d366;text-decoration:none;font-weight:600">📞 '+c.telefono+' ↗</a></div>':'')
+        + '<div><div style="font-size:14px;font-weight:700;color:#fff">' + esc2(c.nombre||'-') + '</div>'
+        + '<div style="font-size:12px;color:#aaa">' + esc2(c.modelo||'') + (c.anio?' '+esc2(c.anio):'') + '</div>'
+        + (c.telefono?'<div style="font-size:11px"><a href="'+linkWA(c.telefono)+'" target="_blank" style="color:#25d366;text-decoration:none;font-weight:600">📞 '+esc2(c.telefono)+' ↗</a></div>':'')
         + (c.created_at&&fechaHoraCarga(c.created_at)?'<div style="font-size:11px;color:#bbb;margin-top:2px">&#128197; Cargado el '+fechaHoraCarga(c.created_at)+'</div>':'')
         + '</div>'
         + '<div style="background:'+calBg+';color:'+calColor+';border-radius:12px;padding:3px 10px;font-size:11px;font-weight:700">'+calLabel+'</div>'
@@ -4062,7 +4062,7 @@ async function cargarClientesVendedor(vendedor, cal) {
     lista.innerHTML = '';
     lista.appendChild(frag);
   } catch(e) {
-    lista.innerHTML = '<div style="color:#e74c3c;text-align:center;padding:20px">Error: ' + e.message + '</div>';
+    lista.innerHTML = '<div style="color:#e74c3c;text-align:center;padding:20px">Error: ' + esc2(e.message) + '</div>';
   }
 }
 
@@ -4082,9 +4082,9 @@ async function buscarInfoAuto() {
   try {
     var resp = await fetch('/api/infoauto/search?q=' + encodeURIComponent(q) + '&pageSize=20');
     var data = await resp.json();
-    if (data.error) { results.innerHTML = '<div style="color:#e74c3c;padding:10px">❌ ' + data.error + '</div>'; return; }
+    if (data.error) { results.innerHTML = '<div style="color:#e74c3c;padding:10px">❌ ' + esc2(data.error) + '</div>'; return; }
     var items = Array.isArray(data) ? data : [];
-    if (!items.length) { results.innerHTML = '<div style="color:#aaa;text-align:center;padding:16px">Sin resultados para "' + q + '"</div>'; return; }
+    if (!items.length) { results.innerHTML = '<div style="color:#aaa;text-align:center;padding:16px">Sin resultados para \"' + esc2(q) + '"</div>'; return; }
     results.innerHTML = '';
     items.forEach(function(item) {
       var codia = item.codia;
@@ -4097,12 +4097,12 @@ async function buscarInfoAuto() {
       div.style.cssText = 'background:#1a1a2e;border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:10px 14px;cursor:pointer;display:flex;align-items:center;gap:12px';
       div.onmouseenter = function(){ this.style.borderColor='#c8102e'; };
       div.onmouseleave = function(){ this.style.borderColor='rgba(255,255,255,0.1)'; };
-      var fotoHtml = foto ? '<img src="' + foto + '" style="width:60px;height:40px;object-fit:cover;border-radius:4px;flex-shrink:0">' : '';
-      div.innerHTML = fotoHtml + '<div style="flex:1"><div style="font-size:13px;font-weight:700;color:#fff">' + nombre + '</div>' + (anioStr ? '<div style="font-size:11px;color:#888">' + anioStr + '</div>' : '') + '</div><div style="font-size:11px;color:#c8102e;font-weight:700">Ver precio →</div>';
+      var fotoHtml = foto ? '<img src="' + esc2(foto) + '" style="width:60px;height:40px;object-fit:cover;border-radius:4px;flex-shrink:0">' : '';
+      div.innerHTML = fotoHtml + '<div style="flex:1"><div style="font-size:13px;font-weight:700;color:#fff">' + esc2(nombre) + '</div>' + (anioStr ? '<div style="font-size:11px;color:#888">' + esc2(anioStr) + '</div>' : '') + '</div><div style="font-size:11px;color:#c8102e;font-weight:700">Ver precio →</div>';
       if (foto) { var img = div.querySelector('img'); if(img) img.onerror = function(){ this.style.display='none'; }; }
         + '<div style="flex:1">'
-        + '<div style="font-size:13px;font-weight:700;color:#fff">' + nombre + '</div>'
-        + (anioStr ? '<div style="font-size:11px;color:#888">' + anioStr + '</div>' : '')
+        + '<div style="font-size:13px;font-weight:700;color:#fff">' + esc2(nombre) + '</div>'
+        + (anioStr ? '<div style="font-size:11px;color:#888">' + esc2(anioStr) + '</div>' : '')
         + '</div>'
         + '<div style="font-size:11px;color:#c8102e;font-weight:700">Ver precio →</div>';
       div.addEventListener('click', (function(c, nm) {
@@ -4111,7 +4111,7 @@ async function buscarInfoAuto() {
       results.appendChild(div);
     });
   } catch(e) {
-    results.innerHTML = '<div style="color:#e74c3c;padding:10px">❌ Error: ' + e.message + '</div>';
+    results.innerHTML = '<div style="color:#e74c3c;padding:10px">❌ Error: ' + esc2(e.message) + '</div>';
   }
 }
 
@@ -4129,7 +4129,7 @@ async function verPrecioInfoAuto(codia, nombre) {
     // data es un array de precios por anio
     var div = document.createElement('div');
     div.style.cssText = 'background:#0d1f2e;border:2px solid #c8102e;border-radius:10px;padding:16px;margin-bottom:4px';
-    var html = '<div style="font-size:12px;color:#aaa;margin-bottom:10px;text-align:center">' + nombre + '</div>';
+    var html = '<div style="font-size:12px;color:#aaa;margin-bottom:10px;text-align:center">' + esc2(nombre) + '</div>';
     if (Array.isArray(data) && data.length) {
       // Mostrar precios por anio, mas reciente primero
       var sorted = data.slice().sort(function(a,b){ return (b.year||b.anio||0) - (a.year||a.anio||0); });
@@ -4138,13 +4138,13 @@ async function verPrecioInfoAuto(codia, nombre) {
         var precio = p.price || p.average_price || p.value || p.precio || '';
         if (precio) {
           html += '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.06)">'
-            + '<div style="font-size:13px;color:#aaa">' + anio + '</div>'
+            + '<div style="font-size:13px;color:#aaa">' + esc2(anio) + '</div>'
             + '<div style="font-size:16px;font-weight:800;color:#c8102e">$ ' + Number(precio).toLocaleString("es-AR") + '</div>'
             + '</div>';
         }
       });
     } else {
-      html += '<pre style="color:#aaa;font-size:10px;overflow:auto;max-height:150px">' + JSON.stringify(data,null,2) + '</pre>';
+      html += '<pre style="color:#aaa;font-size:10px;overflow:auto;max-height:150px">' + esc2(JSON.stringify(data,null,2)) + '</pre>';
     }
     div.innerHTML = html;
     results.insertBefore(div, results.firstChild);
